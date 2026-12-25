@@ -141,6 +141,7 @@ function PlayContent() {
         setDifficulty(e.target.value as DifficultyLevel);
     };
 
+    const moveCount = Math.ceil(history.length / 2);
     const gameInProgress = history.length > 0 && !result;
 
     const handleReset = () => {
@@ -476,14 +477,14 @@ function PlayContent() {
                     <div className="flex-shrink-0 bg-black/20 rounded-xl p-4 text-sm font-mono text-text-secondary border border-white/5 shadow-inner">
                         <div className="flex items-center justify-between mb-3 border-b border-white/5 pb-2">
                             <h3 className="text-[10px] uppercase tracking-widest opacity-70 font-bold">Move History</h3>
-                            <span className="text-[10px] opacity-40">{history.length / 2} Moves</span>
+                            <span className="text-[10px] opacity-40">{moveCount} {moveCount === 1 ? 'move' : 'moves'}</span>
                         </div>
 
                         {history.length === 0 ? (
                             <div className="h-full flex items-center justify-center opacity-30 italic text-xs">Game started. White to move.</div>
                         ) : (
                             <div className="grid grid-cols-2 gap-x-2 gap-y-1">
-                                {Array.from({ length: Math.ceil(history.length / 2) }).map((_, i) => (
+                                {Array.from({ length: moveCount }).map((_, i) => (
                                     <div key={i} className="flex col-span-2 items-center gap-2 hover:bg-white/5 rounded px-2 py-1 transition-colors">
                                         <span className="w-6 text-[10px] text-gray-500 font-bold">{i + 1}.</span>
                                         <span
