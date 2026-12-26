@@ -10,8 +10,8 @@ import AnalysisControls from '@/components/Review/AnalysisControls';
 import MistakeCard from '@/components/MistakeCard';
 import CategoryBadge from '@/components/Review/CategoryBadge';
 import { groupMistakes, MistakeCategory, CategorizedMistake } from '@/logic/mistakeCategories';
-import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
-import ShortcutsModal, { ShortcutDef } from '@/components/ShortcutsModal';
+import { historyActions, useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
+import ShortcutsModal from '@/components/ShortcutsModal';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -30,22 +30,10 @@ export default function ReviewPage() {
     const reviewIndex = Math.min(selectedIndex ?? lastIndex, lastIndex);
     const goTo = (index: number) => setSelectedIndex(Math.max(-1, Math.min(lastIndex, index)));
 
-    useKeyboardShortcuts({
-        onNextMove: () => goTo(reviewIndex + 1),
-        onPrevMove: () => goTo(reviewIndex - 1),
-        onFirstMove: () => goTo(-1),
-        onLastMove: () => goTo(lastIndex),
-        onShowShortcuts: () => setIsShortcutsOpen(true),
-        onClose: () => setIsShortcutsOpen(false),
+    const reviewShortcuts = useKeyboardShortcuts({
+        ...historyActions(reviewIndex, lastIndex, goTo),
+        onShowShortcuts: history.length ? () => setIsShortcutsOpen(true) : undefined,
     });
-
-    const reviewShortcuts: ShortcutDef[] = [
-        { label: "Next Move", keys: ['→'] },
-        { label: "Previous Move", keys: ['←'] },
-        { label: "Game Start", keys: ['↑'] },
-        { label: "Game End", keys: ['↓'] },
-        { label: "Close", keys: ['Esc'] },
-    ];
 
     const currentMove = reviewIndex >= 0 ? history[reviewIndex] : null;
     const currentMoveIndex = reviewIndex;

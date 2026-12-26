@@ -2,7 +2,7 @@
 import React, { useState, useCallback, useMemo, useEffect, Suspense } from 'react';
 import { createBestMoveArrow, Arrow } from '@/logic/arrows';
 import { debug } from '@/logic/debug';
-import { Square } from 'chess.js';
+import { DEFAULT_POSITION, Square } from 'chess.js';
 import { useGameStore, moverOf, useStoreHydrated } from '../../store/gameStore';
 import Link from 'next/link';
 import { useChessEngine } from '../../hooks/useChessEngine';
@@ -14,8 +14,8 @@ import { generateExplanation, Explanation } from '@/logic/explanations';
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 
-import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
-import ShortcutsModal, { ShortcutDef } from '@/components/ShortcutsModal';
+import { historyActions, useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
+import ShortcutsModal from '@/components/ShortcutsModal';
 
 const ChessBoard = dynamic(() => import('../../components/ChessBoard'), { ssr: false });
 const EvaluationBar = dynamic(() => import('../../components/EvaluationBar'), { ssr: false });
@@ -103,7 +103,7 @@ function PlayContent() {
 
     // The user may only move their own pieces, on their turn, on the live position
     const userColor = orientation === 'white' ? 'w' : 'b';
-    const isViewingHistory = currentMoveIndex !== -1 && currentMoveIndex !== history.length - 1;
+    const isViewingHistory = currentMoveIndex !== null;
     const canUserMove = mounted && !result && !isViewingHistory &&
         (gameMode !== 'pve' || game.turn() === userColor);
 
@@ -154,15 +154,13 @@ function PlayContent() {
     const canUndo = LEVELS[difficulty].allowUndo &&
         history.some(m => gameMode !== 'pve' || moverOf(m) === (orientation === 'white' ? 'w' : 'b'));
     const canRedo = redoStack.length > 0 && LEVELS[difficulty].allowUndo;
-    const canGoBack = (currentMoveIndex ?? -1) > -1;
-    const canGoForward = (currentMoveIndex ?? -1) < history.length - 1;
 
-    // The FEN to display for the board (replay or live)
-    const displayFen = currentMoveIndex !== -1 && history[currentMoveIndex]
-        ? history[currentMoveIndex].fen
-        : fen;
-
-
+    // The latest position follows the live game, including the next engine reply.
+    const lastIndex = history.length - 1;
+    const index = currentMoveIndex ?? lastIndex;
+    const goTo = (next: number) => setCurrentMoveIndex(next === lastIndex ? null : next);
+    const displayFen = currentMoveIndex === null ? fen
+        : currentMoveIndex === -1 ? DEFAULT_POSITION : history[currentMoveIndex].fen;
 
     // Post-game review modal trigger
     // Open the post-game review when a game ends during this visit, not when
@@ -269,36 +267,13 @@ function PlayContent() {
     // Keyboard Shortcuts Logic
     const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
 
-    const handleNext = () => {
-        if (canGoForward) setCurrentMoveIndex(Math.min(history.length - 1, (currentMoveIndex ?? -1) + 1));
-    };
-    const handlePrev = () => {
-        if (canGoBack) setCurrentMoveIndex(Math.max(0, (currentMoveIndex ?? -1) - 1));
-    };
-    const handleFirst = () => setCurrentMoveIndex(0);
-    const handleLast = () => setCurrentMoveIndex(-1);
-
-    useKeyboardShortcuts({
+    const navigation = historyActions(index, lastIndex, goTo);
+    const playShortcuts = useKeyboardShortcuts({
+        ...navigation,
         onUndo: canUndo ? undoMove : undefined,
         onRedo: canRedo ? redoMove : undefined,
-        onNextMove: handleNext,
-        onPrevMove: handlePrev,
-        onFirstMove: handleFirst,
-        onLastMove: handleLast,
         onShowShortcuts: () => setIsShortcutsOpen(true),
-        onClose: () => setIsShortcutsOpen(false)
-    });
-
-    const playShortcuts: ShortcutDef[] = [
-        { label: "Undo Move", keys: ['Ctrl', 'Z'] },
-        { label: "Redo Move", keys: ['Ctrl', 'Y'] },
-        { label: "Next Move", keys: ['→'] },
-        { label: "Previous Move", keys: ['←'] },
-        { label: "Game Start", keys: ['↑'] },
-        { label: "Game Live", keys: ['↓'] },
-        { label: "Shortcuts", keys: ['?'] },
-        { label: "Close", keys: ['Esc'] },
-    ];
+    }, 'Game Live');
 
     return (
         <>
@@ -488,13 +463,13 @@ function PlayContent() {
                                         <span className="w-6 text-[10px] text-gray-500 font-bold">{i + 1}.</span>
                                         <span
                                             className={`flex - 1 cursor - pointer transition - colors ${currentMoveIndex === i * 2 ? 'text-primary font-bold decoration-primary underline underline-offset-2' : 'text-foreground hover:text-white'} `}
-                                            onClick={() => setCurrentMoveIndex(i * 2)}
+                                            onClick={() => goTo(i * 2)}
                                         >
                                             {history[i * 2]?.san}
                                         </span>
                                         <span
                                             className={`flex - 1 cursor - pointer transition - colors ${currentMoveIndex === i * 2 + 1 ? 'text-primary font-bold decoration-primary underline underline-offset-2' : 'text-gray-400 hover:text-white'} `}
-                                            onClick={() => setCurrentMoveIndex(i * 2 + 1)}
+                                            onClick={() => history[i * 2 + 1] && goTo(i * 2 + 1)}
                                         >
                                             {history[i * 2 + 1]?.san || ''}
                                         </span>
@@ -537,10 +512,10 @@ function PlayContent() {
 
                     {/* Navigation */}
                     <div className="mt-4 pt-4 border-t border-white/10 grid grid-cols-4 gap-2">
-                        <button onClick={() => setCurrentMoveIndex(0)} disabled={history.length === 0 || currentMoveIndex === 0} className="nav-btn">&#171;</button>
-                        <button onClick={() => setCurrentMoveIndex(Math.max(0, (currentMoveIndex ?? -1) - 1))} disabled={!canGoBack} className="nav-btn">&#8249;</button>
-                        <button onClick={() => setCurrentMoveIndex(Math.min(history.length - 1, (currentMoveIndex ?? -1) + 1))} disabled={!canGoForward} className="nav-btn">&#8250;</button>
-                        <button onClick={() => setCurrentMoveIndex(-1)} disabled={currentMoveIndex === -1} className="nav-btn">&#187;</button>
+                        <button onClick={navigation.onFirstMove} disabled={!navigation.onFirstMove} className="nav-btn">&#171;</button>
+                        <button onClick={navigation.onPrevMove} disabled={!navigation.onPrevMove} className="nav-btn">&#8249;</button>
+                        <button onClick={navigation.onNextMove} disabled={!navigation.onNextMove} className="nav-btn">&#8250;</button>
+                        <button onClick={navigation.onLastMove} disabled={!navigation.onLastMove} className="nav-btn">&#187;</button>
                     </div>
 
                     <div className="mt-2 grid grid-cols-2 gap-2">
