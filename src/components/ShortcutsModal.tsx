@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 
 export interface ShortcutDef {
     label: string;
@@ -12,18 +12,26 @@ interface ShortcutsModalProps {
 }
 
 export default function ShortcutsModal({ open, onClose, shortcuts }: ShortcutsModalProps) {
-    if (!open) return null;
+    const dialogRef = useRef<HTMLDialogElement>(null);
+
+    // Let the browser keep focus inside help and handle Escape.
+    useEffect(() => {
+        if (open) dialogRef.current?.showModal();
+        else dialogRef.current?.close();
+    }, [open]);
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+        <dialog ref={dialogRef} aria-labelledby="shortcuts-title" onCancel={onClose}
+            className="m-auto w-full max-w-md p-4 sm:p-0 bg-transparent backdrop:bg-black/80 backdrop:backdrop-blur-sm"
             onClick={onClose}>
             <div className="bg-neutral-800 rounded-xl border border-white/10 p-6 max-w-md w-full shadow-2xl"
                 onClick={e => e.stopPropagation()}>
                 <div className="flex justify-between items-center mb-6">
-                    <h2 className="text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
+                    <h2 id="shortcuts-title" className="text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
                         Keyboard Shortcuts
                     </h2>
                     <button
+                        aria-label="Close"
                         onClick={onClose}
                         className="p-1 hover:bg-white/10 rounded-full transition-colors text-gray-400 hover:text-white"
                     >
@@ -32,18 +40,19 @@ export default function ShortcutsModal({ open, onClose, shortcuts }: ShortcutsMo
                 </div>
 
                 <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-y-3 gap-x-8 text-sm">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-8 text-sm">
                         {shortcuts.map((s, i) => (
                             <ShortcutRow key={i} label={s.label} keys={s.keys} />
                         ))}
+                        <ShortcutRow label="Close" keys={['Esc']} />
                     </div>
                 </div>
 
-                <div className="mt-8 text-center text-xs text-gray-500">
-                    Press <span className="bg-white/10 px-1 rounded">?</span> to show this menu anytime
+                <div className="mt-8 text-center text-xs text-gray-400">
+                    Board shortcuts pause while using controls or dialogs.
                 </div>
             </div>
-        </div>
+        </dialog>
     );
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useCallback } from 'react';
+import { useEffect } from 'react';
 
 export interface KeyboardActions {
     onNextMove?: () => void;
@@ -8,82 +8,66 @@ export interface KeyboardActions {
     onUndo?: () => void;
     onRedo?: () => void;
     onToggleExplanation?: () => void;
-    onClose?: () => void;
     onShowShortcuts?: () => void;
 }
 
-export function useKeyboardShortcuts(actions: KeyboardActions) {
-    const handleKeyDown = useCallback((event: KeyboardEvent) => {
-        // Ignore if user is typing in an input or textarea
-        if (
-            document.activeElement?.tagName === 'INPUT' ||
-            document.activeElement?.tagName === 'TEXTAREA' ||
-            (document.activeElement as HTMLElement)?.isContentEditable
-        ) {
-            return;
-        }
+// Both boards use -1 for the position before the first move.
+export function historyActions(index: number, lastIndex: number, goTo: (index: number) => void) {
+    return {
+        onNextMove: index < lastIndex ? () => goTo(index + 1) : undefined,
+        onPrevMove: index > -1 ? () => goTo(index - 1) : undefined,
+        onFirstMove: index > -1 ? () => goTo(-1) : undefined,
+        onLastMove: index < lastIndex ? () => goTo(lastIndex) : undefined,
+    };
+}
 
-        const { key, ctrlKey, shiftKey, metaKey } = event;
-        const isCmdOrCtrl = ctrlKey || metaKey; // Support Mac Command key
+// Leave modified keys to the browser except for the supported shortcuts.
+function shortcutKey({ key, altKey, ctrlKey, metaKey, shiftKey }: KeyboardEvent) {
+    if (altKey || (ctrlKey && metaKey)) return;
+    if (ctrlKey || metaKey) {
+        if (key.toLowerCase() === 'z') return shiftKey ? 'Redo' : 'Undo';
+        if (!shiftKey && key.toLowerCase() === 'y') return 'Redo';
+        return;
+    }
+    if (key === '?' || (shiftKey && key === '/')) return '?';
+    if (!shiftKey && (key.startsWith('Arrow') || key === ' ')) return key;
+}
 
-        switch (key) {
-            case 'ArrowRight':
-                event.preventDefault();
-                actions.onNextMove?.();
-                break;
-            case 'ArrowLeft':
-                event.preventDefault();
-                actions.onPrevMove?.();
-                break;
-            case 'ArrowUp':
-                event.preventDefault();
-                actions.onFirstMove?.();
-                break;
-            case 'ArrowDown':
-                event.preventDefault();
-                actions.onLastMove?.();
-                break;
-            case ' ':
-                event.preventDefault();
-                actions.onToggleExplanation?.();
-                break;
-            case 'Escape':
-                event.preventDefault();
-                actions.onClose?.();
-                break;
-            case 'z':
-            case 'Z':
-                if (isCmdOrCtrl) {
-                    event.preventDefault();
-                    if (shiftKey) {
-                        actions.onRedo?.();
-                    } else {
-                        actions.onUndo?.();
-                    }
-                }
-                break;
-            case 'y':
-            case 'Y':
-                if (isCmdOrCtrl) {
-                    event.preventDefault();
-                    actions.onRedo?.();
-                }
-                break;
-            case '?':
-            case '/':
-                if (shiftKey || key === '?') {
-                    // event.preventDefault(); // Don't prevent default for /, might conflict
-                    if (key === '?' || (key === '/' && shiftKey)) {
-                        event.preventDefault();
-                        actions.onShowShortcuts?.();
-                    }
-                }
-                break;
-        }
-    }, [actions]);
+export function useKeyboardShortcuts(actions: KeyboardActions, lastMoveLabel = 'Game End') {
+    const shortcuts = [
+        { key: 'Undo', label: 'Undo Move', keys: ['Ctrl', 'Z'], action: actions.onUndo },
+        { key: 'Redo', label: 'Redo Move', keys: ['Ctrl', 'Y'], action: actions.onRedo },
+        { key: 'ArrowRight', label: 'Next Move', keys: ['→'], action: actions.onNextMove },
+        { key: 'ArrowLeft', label: 'Previous Move', keys: ['←'], action: actions.onPrevMove },
+        { key: 'ArrowUp', label: 'Game Start', keys: ['↑'], action: actions.onFirstMove },
+        { key: 'ArrowDown', label: lastMoveLabel, keys: ['↓'], action: actions.onLastMove },
+        { key: ' ', label: 'Explanation', keys: ['Space'], action: actions.onToggleExplanation },
+        { key: '?', label: 'Shortcuts', keys: ['?'], action: actions.onShowShortcuts },
+    ].filter(shortcut => shortcut.action);
 
     useEffect(() => {
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.defaultPrevented || event.isComposing) return;
+            const key = shortcutKey(event);
+            if (!key) return;
+            const action = shortcuts.find(shortcut => shortcut.key === key)?.action;
+            if (!action) return;
+
+            const target = event.target;
+            if (target instanceof HTMLElement && target.isContentEditable) return;
+            if (target instanceof Element && target.closest(
+                'input, textarea, select, button, a, [contenteditable], [role="button"], dialog, [role="dialog"]'
+            )) return;
+            // The post-game dialog can be open even when focus is outside it.
+            if (document.querySelector('dialog[open], [aria-modal="true"]')) return;
+
+            event.preventDefault();
+            action();
+        };
+
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [handleKeyDown]);
+    }, [shortcuts]);
+
+    return shortcuts;
 }

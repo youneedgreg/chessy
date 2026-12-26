@@ -77,7 +77,7 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
     showEvalBar: true,
 
     mistakes: [],
-    currentMoveIndex: -1, // -1 means live/latest
+    currentMoveIndex: null,
     currentOpening: null, // Current detected opening
     redoStack: [],
     setCurrentMoveIndex: (index) => {
@@ -177,7 +177,7 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
             evaluation: null, // Clear eval on undo
             lastEvaluation: null,
             lastMoveAnalysis: null,
-            currentMoveIndex: -1,
+            currentMoveIndex: null,
         });
     },
 
@@ -207,7 +207,7 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
             evaluation: null, // Clear eval on redo
             lastEvaluation: null,
             lastMoveAnalysis: null,
-            currentMoveIndex: -1,
+            currentMoveIndex: null,
         });
     },
 
@@ -225,7 +225,7 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
             lastEvaluation: null,
             lastMoveAnalysis: null,
             mistakes: [],
-            currentMoveIndex: -1,
+            currentMoveIndex: null,
             currentOpening: null,
         });
     },
@@ -238,7 +238,7 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
             result: orientation === 'white' ? '0-1' : '1-0',
             resultReason: 'resignation',
             redoStack: [],
-            currentMoveIndex: -1,
+            currentMoveIndex: null,
         });
     },
 
@@ -322,7 +322,7 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
             ...(resigned ? { isGameOver: true, result: saved.result!, resultReason: 'resignation' as const } : {}),
             history: saved.history ?? [],
             redoStack: saved.redoStack ?? [],
-            currentMoveIndex: -1,
+            currentMoveIndex: null,
         };
     },
 }));

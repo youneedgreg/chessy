@@ -111,7 +111,7 @@ export interface GameState {
         evalDiff: number;
     }[];
     // Move navigation (replay)
-    currentMoveIndex: number; // -1 means live/latest
+    currentMoveIndex: number | null; // null = live, -1 = start, otherwise the move shown
     currentOpening: string | null; // Current detected opening
 
     // Redo stack for redo functionality
@@ -139,9 +139,9 @@ export interface GameActions {
     setLastMoveAnalysis: (analysis: MoveAnalysis | null) => void;
     /**
      * Set the current move index for navigation/replay.
-     * @param index The move index to navigate to (-1 for latest)
+     * @param index The move index to navigate to (null for live, -1 for the starting position)
      */
-    setCurrentMoveIndex: (index: number) => void;
+    setCurrentMoveIndex: (index: number | null) => void;
 
     /**
      * Set the evaluation for a move in the history by index.
