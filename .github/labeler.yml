@@ -1,0 +1,38 @@
+# Pull request path-to-label mappings for actions/labeler.
+# Keep the labels in sync with .github/labels.yml.
+"area: engine":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/engine/**"
+          - "src/logic/**"
+          - "src/hooks/useEngine*"
+"area: ui":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/app/**"
+          - "src/components/**"
+          - "src/styles/**"
+          - "src/public/**"
+          - "public/**"
+"area: review":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/**/review/**"
+          - "src/**/export/**"
+          - "docs/review/**"
+"area: infra":
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/**"
+          - "Dockerfile"
+          - "docker-compose*.yml"
+          - "package.json"
+          - "package-lock.json"
+          - "pnpm-lock.yaml"
+          - "yarn.lock"
+"documentation":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "docs/**"
+          - "**/*.md"
+          - "**/*.mdx"
