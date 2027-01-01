@@ -43,13 +43,15 @@ I'm building Chessy out of my love for chess. Getting better at chess is hard, a
 
 ### Five training levels
 
-| Level | Engine (per move) | Eval bar | Best-move arrow | Move feedback | Undo |
+The landing page offers the first four levels; select Silent from the in-game level menu ([#119](https://github.com/youneedgreg/chessy/issues/119)). The engine limits below are per search, not a guarantee of total move latency.
+
+| Level | Engine (per search) | Eval bar | Best-move arrow | Move feedback | Undo |
 | --- | --- | --- | --- | --- | --- |
 | 🌱 **Beginner** | depth 5, ≤ 1 s, weakened | ✅ | ✅ | Immediate grade + explanation | ✅ |
 | ⚔️ **Intermediate** | depth 10, ≤ 1.5 s, weakened | Toggle | ❌ | Immediate grade, details on demand | ✅ |
 | 👑 **Advanced** | depth 15, ≤ 2.5 s, weakened | ❌ | ❌ | Grade only, shown **after** the engine replies | ❌ |
-| 💀 **Master** | full strength, ≤ 3 s | ❌ | ❌ | None during play | ❌ |
-| 🤫 **Silent** | full strength, ≤ 3 s | ❌ | ❌ | None; review after the game | ❌ |
+| 💀 **Master** | depth 25, ≤ 3 s, full skill | ❌ | ❌ | None during play | ❌ |
+| 🤫 **Silent** | depth 25, ≤ 3 s, full skill | ❌ | ❌ | None; review after the game | ❌ |
 
 A **Silent Mode** toggle hides all feedback on any level.
 
@@ -57,7 +59,7 @@ A **Silent Mode** toggle hides all feedback on any level.
 - Play as White or Black against Stockfish, compiled to WebAssembly and running in a Web Worker.
 - Move grades (brilliant → blunder) for **your** moves, with opening detection.
 - New game, resign, undo/redo (whole move pairs), and game-over detection (checkmate, stalemate, repetition, insufficient material, 50-move rule).
-- Your game is saved in the browser, so a refresh doesn't lose it.
+- Move history, undo/redo history, result, level, colour and evaluation-bar preference are saved in the browser's local storage. On reload, the board is reconstructed from the saved moves; clearing site data removes the save. Currently, choosing a level and clicking **Start Game** on the landing page can resume a saved game at the new level ([#120](https://github.com/youneedgreg/chessy/issues/120)). Use **New game** on the play screen to start fresh.
 
 ### Reviewing
 - A post-game summary with move-by-move details.
@@ -77,7 +79,7 @@ A **Silent Mode** toggle hides all feedback on any level.
 </tr>
 </table>
 
-> **Honest status:** Chessy is in active development. The game itself is solid, but the *teaching* layer (explanations, tactic detection, grading depth) still needs work. See [#107–#110](https://github.com/youneedgreg/chessy/issues/104) for details. That's a great place to contribute.
+> **Honest status:** Chessy is in active development. Beginner's best-move arrows can be missing, misplaced or mistimed ([#105](https://github.com/youneedgreg/chessy/issues/105)). The teaching layer still needs work, including explanations ([#107](https://github.com/youneedgreg/chessy/issues/107)), tactic detection ([#108](https://github.com/youneedgreg/chessy/issues/108)) and move grading ([#109](https://github.com/youneedgreg/chessy/issues/109), [#110](https://github.com/youneedgreg/chessy/issues/110)).
 
 ---
 
@@ -101,6 +103,9 @@ npm run dev
 | `npm run build` / `npm start` | Production build / serve it |
 | `npm run lint` | ESLint |
 | `npm run type-check` | TypeScript check |
+| `npm run format` | Format files with Prettier (writes changes) |
+
+There is not yet an `npm test` script; a test runner is tracked in [#125](https://github.com/youneedgreg/chessy/issues/125).
 
 **Docker:** a `Dockerfile` and `docker-compose.yml` are included. The compose dev setup currently needs fixing ([#129](https://github.com/youneedgreg/chessy/issues/129)), so use `npm run dev` for now.
 
