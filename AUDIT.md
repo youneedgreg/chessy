@@ -1,5 +1,7 @@
 # Chessy — Full Audit (2026-10-11)
 
+> **Historical audit:** This is a point-in-time record of the October 11, 2026 audit, not a current list of bugs or test results. The [follow-up roadmap (#104)](https://github.com/youneedgreg/chessy/issues/104) records the initial fixes (#92–#103) and tracks remaining work. Consult the roadmap and linked issues for current status. The original findings below are preserved for context.
+
 How this was checked:
 
 - **[RUN]**: reproduced by running the app (production build, headless Chromium) or the toolchain.
